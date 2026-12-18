@@ -1,0 +1,20 @@
+# EditorConfig (https://editorconfig.org): what every editor should do with these files. It states
+# what the files already do, so nothing changes on save; the charset line keeps a save in another
+# encoding from turning the non-ASCII characters of the Markdown files into question marks.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{yaml,yml}]
+indent_size = 2
+
+[*.md]
+# Two-space list continuations, and a trailing double space is a hard line break in Markdown.
+indent_size = 2
+trim_trailing_whitespace = false
