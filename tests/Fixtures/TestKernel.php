@@ -5,19 +5,37 @@ declare(strict_types=1);
 namespace FlexibleUx\RecaptchaBundle\Tests\Fixtures;
 
 use FlexibleUx\RecaptchaBundle\FlexibleUxRecaptchaBundle;
+use FlexibleUx\RecaptchaBundle\IpResolver\IpResolverInterface;
+use FlexibleUx\RecaptchaBundle\Verifier\RecaptchaVerifierInterface;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 /**
  * Minimal application kernel used by the integration tests to boot the bundle inside a
- * real container (FrameworkBundle + this bundle).
+ * real container (FrameworkBundle + this bundle) and validate a token end to end.
+ *
+ * `$bundleConfig` stands in for `config/packages/flexible_ux_recaptcha.yaml`. Google is
+ * played by the `test.http_client` service, a mock client the tests script: a configuration
+ * that sets `http_client` to it never leaves the process.
  */
 final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
+
+    /**
+     * @param array<string, mixed> $bundleConfig
+     */
+    public function __construct(
+        string $environment = 'test',
+        bool $debug = false,
+        private readonly array $bundleConfig = [],
+    ) {
+        parent::__construct($environment, $debug);
+    }
 
     /**
      * Where the kernel keeps its cache and logs. The project dir points here too, so nothing
@@ -42,7 +60,14 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return self::tmpDir().'/cache/'.$this->environment;
+        // Vary by configuration, otherwise kernels booted with different bundle config
+        // would reuse each other's compiled container.
+        return \sprintf(
+            '%s/cache/%s-%s',
+            self::tmpDir(),
+            $this->environment,
+            substr(md5(serialize($this->bundleConfig)), 0, 8),
+        );
     }
 
     public function getLogDir(): string
@@ -59,6 +84,18 @@ final class TestKernel extends Kernel
             'php_errors' => ['log' => true],
             'router' => ['utf8' => true],
         ]);
+
+        $container->extension('flexible_ux_recaptcha', $this->bundleConfig);
+
+        $services = $container->services();
+        $services->set('test.http_client', MockHttpClient::class)->public();
+
+        // Expose what the integration test uses; otherwise the compiler inlines these
+        // private services, or drops the unused autowiring aliases the bundle declares.
+        $services
+            ->alias('test.validator', 'validator')->public()
+            ->alias('test.recaptcha_verifier', RecaptchaVerifierInterface::class)->public()
+            ->alias('test.recaptcha_ip_resolver', IpResolverInterface::class)->public();
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

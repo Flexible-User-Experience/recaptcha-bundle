@@ -3,8 +3,9 @@
 A Symfony bundle for [Google reCAPTCHA v3](https://developers.google.com/recaptcha/docs/v3): a hidden
 form field, a validation constraint and a Stimulus controller wired with AssetMapper.
 
-> **Work in progress.** There is no release yet: the repository holds the package skeleton only, and
-> the form field, the constraint and the front-end are still to come. See [CHANGELOG.md](CHANGELOG.md).
+> **Work in progress.** There is no release yet. The configuration, the token verifier and the
+> `Recaptcha3` constraint are in place; the form field and the front-end are still to come. See
+> [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
