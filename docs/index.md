@@ -543,6 +543,9 @@ of every other listener:
 The rest of the page, Turbo included, sees one submission: the one that carries the token. A second
 click while the token is on its way is ignored.
 
+Symfony's `csrf-protection` controller, which prepares its token when a form is submitted, works
+next to it as before: it listens from the document, so it sees the submission ahead of the field.
+
 Submit the form from your own JavaScript with `form.requestSubmit()`. `form.submit()` fires no
 `submit` event, so the form would go without a token.
 
