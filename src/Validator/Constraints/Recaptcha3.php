@@ -24,8 +24,13 @@ final class Recaptcha3 extends Constraint
         self::MISSING_VALUE_ERROR => 'MISSING_VALUE_ERROR',
     ];
 
-    public string $message = 'The anti-spam verification failed. Please try again.';
-    public string $messageMissingValue = 'The anti-spam verification could not be loaded. Please reload the page and try again.';
+    /**
+     * What Google accepts as the name of an action; it issues no token for anything else.
+     */
+    public const string ACTION_PATTERN = '{^[A-Za-z0-9_/]+$}';
+
+    public string $message = 'We could not confirm that this form was sent by a person. Please try again.';
+    public string $messageMissingValue = 'Google\'s spam protection could not be loaded. Please reload the page and try again.';
     public ?string $action = null;
     public ?float $scoreThreshold = null;
 
@@ -51,8 +56,7 @@ final class Recaptcha3 extends Constraint
         $this->action = $action;
         $this->scoreThreshold = $scoreThreshold;
 
-        // Google refuses to issue a token for any other action name.
-        if (null !== $action && 1 !== preg_match('{^[A-Za-z0-9_/]+$}', $action)) {
+        if (null !== $action && 1 !== preg_match(self::ACTION_PATTERN, $action)) {
             throw new ConstraintDefinitionException(\sprintf('The "action" option of "%s" may only contain letters, digits, underscores and slashes, "%s" given.', self::class, $action));
         }
 

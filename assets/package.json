@@ -1,0 +1,20 @@
+{
+    "description": "Google reCAPTCHA v3 form field for Symfony (AssetMapper + Stimulus).",
+    "license": "MIT",
+    "name": "@flexible-ux/recaptcha-bundle",
+    "symfony": {
+        "controllers": {
+            "recaptcha3": {
+                "enabled": true,
+                "fetch": "lazy",
+                "main": "src/controller.js",
+                "name": "recaptcha3"
+            }
+        },
+        "importmap": {
+            "@hotwired/stimulus": "^3.0.0"
+        }
+    },
+    "type": "module",
+    "version": "1.0.0"
+}

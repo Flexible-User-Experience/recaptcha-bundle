@@ -16,8 +16,8 @@ final class Recaptcha3Test extends TestCase
     {
         $constraint = new Recaptcha3();
 
-        self::assertSame('The anti-spam verification failed. Please try again.', $constraint->message);
-        self::assertSame('The anti-spam verification could not be loaded. Please reload the page and try again.', $constraint->messageMissingValue);
+        self::assertSame('We could not confirm that this form was sent by a person. Please try again.', $constraint->message);
+        self::assertSame('Google\'s spam protection could not be loaded. Please reload the page and try again.', $constraint->messageMissingValue);
         self::assertNull($constraint->action);
         self::assertNull($constraint->scoreThreshold);
         self::assertSame(['Default'], $constraint->groups);

@@ -1,16 +1,19 @@
 {
     "name": "flexible-ux/recaptcha-bundle",
     "type": "symfony-bundle",
-    "description": "Google reCAPTCHA v3 for Symfony forms: a hidden form field, a validation constraint and a Stimulus controller wired with AssetMapper.",
+    "description": "Google reCAPTCHA v3 for Symfony forms: a hidden form field that validates itself, a validation constraint and a Stimulus controller wired with AssetMapper.",
     "keywords": [
         "anti-spam",
+        "asset-mapper",
         "captcha",
         "form",
         "google",
         "recaptcha",
         "recaptcha-v3",
+        "stimulus",
         "symfony",
         "symfony-bundle",
+        "symfony-ux",
         "validation"
     ],
     "homepage": "https://github.com/Flexible-User-Experience/recaptcha-bundle",
@@ -25,12 +28,18 @@
     "require": {
         "php": ">=8.5",
         "psr/event-dispatcher": "^1.0",
+        "symfony/asset-mapper": "^8.1",
         "symfony/config": "^8.1",
         "symfony/dependency-injection": "^8.1",
+        "symfony/form": "^8.1",
         "symfony/http-client": "^8.1",
         "symfony/http-client-contracts": "^3.7",
         "symfony/http-foundation": "^8.1",
         "symfony/http-kernel": "^8.1",
+        "symfony/options-resolver": "^8.1",
+        "symfony/stimulus-bundle": "^3.0",
+        "symfony/translation": "^8.1",
+        "symfony/twig-bundle": "^8.1",
         "symfony/validator": "^8.1"
     },
     "require-dev": {

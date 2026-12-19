@@ -9,14 +9,17 @@ use FlexibleUx\RecaptchaBundle\IpResolver\IpResolverInterface;
 use FlexibleUx\RecaptchaBundle\Verifier\RecaptchaVerifierInterface;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\UX\StimulusBundle\StimulusBundle;
 
 /**
  * Minimal application kernel used by the integration tests to boot the bundle inside a
- * real container (FrameworkBundle + this bundle) and validate a token end to end.
+ * real container (FrameworkBundle + TwigBundle + StimulusBundle + this bundle), render the
+ * field and validate a token end to end.
  *
  * `$bundleConfig` stands in for `config/packages/flexible_ux_recaptcha.yaml`. Google is
  * played by the `test.http_client` service, a mock client the tests script: a configuration
@@ -50,6 +53,9 @@ final class TestKernel extends Kernel
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
+        yield new TwigBundle();
+        // Provides the stimulus_controller Twig helper the form theme uses.
+        yield new StimulusBundle();
         yield new FlexibleUxRecaptchaBundle();
     }
 
@@ -82,7 +88,15 @@ final class TestKernel extends Kernel
             'test' => true,
             'http_method_override' => false,
             'php_errors' => ['log' => true],
+            'form' => true,
+            'csrf_protection' => false,
             'router' => ['utf8' => true],
+            'assets' => false,
+            'default_locale' => 'en',
+        ]);
+
+        $container->extension('twig', [
+            'strict_variables' => true,
         ]);
 
         $container->extension('flexible_ux_recaptcha', $this->bundleConfig);
@@ -90,10 +104,14 @@ final class TestKernel extends Kernel
         $services = $container->services();
         $services->set('test.http_client', MockHttpClient::class)->public();
 
-        // Expose what the integration test uses; otherwise the compiler inlines these
-        // private services, or drops the unused autowiring aliases the bundle declares.
+        // Expose what the tests use; otherwise the compiler inlines these private services,
+        // or drops the unused autowiring aliases the bundle declares.
         $services
             ->alias('test.validator', 'validator')->public()
+            ->alias('test.form.factory', 'form.factory')->public()
+            ->alias('test.twig', 'twig')->public()
+            ->alias('test.translator', 'translator')->public()
+            ->alias('test.asset_mapper', 'asset_mapper')->public()
             ->alias('test.recaptcha_verifier', RecaptchaVerifierInterface::class)->public()
             ->alias('test.recaptcha_ip_resolver', IpResolverInterface::class)->public();
     }

@@ -6,57 +6,24 @@ namespace FlexibleUx\RecaptchaBundle\Tests\Integration;
 
 use FlexibleUx\RecaptchaBundle\Event\RecaptchaVerifiedEvent;
 use FlexibleUx\RecaptchaBundle\FlexibleUxRecaptchaBundle;
+use FlexibleUx\RecaptchaBundle\Form\Type\Recaptcha3Type;
 use FlexibleUx\RecaptchaBundle\IpResolver\RequestIpResolver;
-use FlexibleUx\RecaptchaBundle\Tests\Fixtures\TestKernel;
+use FlexibleUx\RecaptchaBundle\Tests\BundleTestCase;
 use FlexibleUx\RecaptchaBundle\Validator\Constraints\Recaptcha3;
 use FlexibleUx\RecaptchaBundle\Verifier\RecaptchaResult;
-use FlexibleUx\RecaptchaBundle\Verifier\RecaptchaVerifierInterface;
 use FlexibleUx\RecaptchaBundle\Verifier\SiteVerifyVerifier;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\KernelInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * Boots a real kernel to prove the whole bundle is wired: the configuration reaches the
- * services, and a token is validated through the application's own validator, down to the
- * request Google would receive.
+ * services, a token is validated through the application's own validator down to the
+ * request Google would receive, and the front-end of the field is where Symfony looks for it.
  */
-final class BundleIntegrationTest extends KernelTestCase
+final class BundleIntegrationTest extends BundleTestCase
 {
-    private const array CONFIG = [
-        'site_key' => 'the-site-key',
-        'secret_key' => 'the-secret',
-        'score_threshold' => 0.6,
-        'http_client' => 'test.http_client',
-    ];
-
-    /**
-     * What Google received, one entry per request.
-     *
-     * @var list<array{url: string, fields: array<string, string>}>
-     */
-    private array $requests = [];
-
-    public static function setUpBeforeClass(): void
-    {
-        // The kernel runs with debug off, so a container compiled by an earlier run would be
-        // reused as is, whatever changed in the bundle since: start from an empty cache.
-        (new Filesystem())->remove(TestKernel::tmpDir());
-    }
-
-    /**
-     * @param array{bundle_config?: array<string, mixed>} $options
-     */
-    protected static function createKernel(array $options = []): KernelInterface
-    {
-        return new TestKernel('test', false, $options['bundle_config'] ?? []);
-    }
+    private const array LOCALES = ['ca', 'de', 'en', 'es', 'fr', 'it', 'pt'];
 
     public function testTheBundleIsRegisteredUnderItsAlias(): void
     {
@@ -135,7 +102,7 @@ final class BundleIntegrationTest extends KernelTestCase
 
         self::assertCount(1, $violations);
         self::assertSame(Recaptcha3::INVALID_ERROR, $violations[0]->getCode());
-        self::assertSame('The anti-spam verification failed. Please try again.', $violations[0]->getMessage());
+        self::assertSame('We could not confirm that this form was sent by a person. Please try again.', $violations[0]->getMessage());
         self::assertSame(['{{ errorCodes }}' => RecaptchaResult::ERROR_SCORE_THRESHOLD_NOT_MET], $violations[0]->getParameters());
     }
 
@@ -177,8 +144,9 @@ final class BundleIntegrationTest extends KernelTestCase
 
     public function testTheBundleLoadsWithoutAnyConfiguration(): void
     {
-        // Not even the two environment variables: they are read when a token is verified,
-        // so installing the bundle does not break an application that has not set them yet.
+        // Not even the two environment variables: they are read when a token is verified or
+        // the field is rendered, so installing the bundle does not break an application that
+        // has not set them yet.
         self::bootKernel();
 
         self::assertTrue(self::getContainer()->has('test.recaptcha_verifier'));
@@ -210,30 +178,94 @@ final class BundleIntegrationTest extends KernelTestCase
         yield 'an unknown key' => [['secret' => 'the-secret'], 'Unrecognized option "secret"'];
     }
 
+    public function testTheFormThemeIsPrepended(): void
+    {
+        self::bootKernel(['bundle_config' => self::CONFIG]);
+
+        self::assertContains(
+            '@FlexibleUxRecaptcha/form/recaptcha3_widget.html.twig',
+            self::getContainer()->getParameter('twig.form.resources'),
+        );
+    }
+
+    public function testTheControllerIsMappedForAssetMapper(): void
+    {
+        self::bootKernel(['bundle_config' => self::CONFIG]);
+
+        // Regression guard for the `framework.asset_mapper.paths` prepend: without it,
+        // AssetMapper cannot resolve the vendored controller and Stimulus fails with
+        // "Could not find an asset mapper path that points to the recaptcha3 controller".
+        $controllerPath = (new FlexibleUxRecaptchaBundle())->getPath().'/assets/src/controller.js';
+        $asset = self::getContainer()->get('test.asset_mapper')->getAssetFromSourcePath($controllerPath);
+
+        self::assertNotNull($asset, 'The bundle must register its assets/ directory with AssetMapper.');
+        self::assertSame('@flexible-ux/recaptcha-bundle/src/controller.js', $asset->logicalPath);
+    }
+
+    public function testThePackageDeclaresTheControllerTheFieldIsBoundTo(): void
+    {
+        self::bootKernel(['bundle_config' => self::CONFIG]);
+        $assets = (new FlexibleUxRecaptchaBundle())->getPath().'/assets';
+        $package = json_decode(file_get_contents($assets.'/package.json'), true, flags: \JSON_THROW_ON_ERROR);
+
+        // The name AssetMapper maps the directory under, and Flex writes to controllers.json.
+        self::assertSame('@flexible-ux/recaptcha-bundle', $package['name']);
+        self::assertSame(['recaptcha3'], array_keys($package['symfony']['controllers']));
+        self::assertFileExists($assets.'/'.$package['symfony']['controllers']['recaptcha3']['main']);
+
+        $form = self::getContainer()->get('test.form.factory')->create(Recaptcha3Type::class);
+        $input = $this->render('{{ form_widget(form) }}', ['form' => $form->createView()])->querySelector('input');
+
+        self::assertSame($package['symfony']['controllers']['recaptcha3']['name'], $input->getAttribute('data-controller'));
+    }
+
+    #[DataProvider('provideLocales')]
+    public function testTheMessagesAndTheNoticeAreTranslated(string $locale): void
+    {
+        self::bootKernel(['bundle_config' => self::CONFIG]);
+        $translator = self::getContainer()->get('test.translator');
+        $english = $translator->getCatalogue('en');
+        $catalogue = $translator->getCatalogue($locale);
+        $constraint = new Recaptcha3();
+
+        foreach ([$constraint->message, $constraint->messageMissingValue] as $message) {
+            self::assertTrue($catalogue->defines($message, 'validators'), \sprintf('"%s" is not translated to "%s".', $message, $locale));
+            if ('en' !== $locale) {
+                self::assertNotSame($message, $catalogue->get($message, 'validators'));
+            }
+        }
+
+        self::assertTrue($catalogue->defines('notice', 'FlexibleUxRecaptcha'));
+        $notice = $catalogue->get('notice', 'FlexibleUxRecaptcha');
+        self::assertStringContainsString('reCAPTCHA', $notice);
+        self::assertStringContainsString('<a href="%privacy_url%">', $notice);
+        self::assertStringContainsString('<a href="%terms_url%">', $notice);
+        if ('en' !== $locale) {
+            self::assertNotSame($english->get('notice', 'FlexibleUxRecaptcha'), $notice);
+        }
+    }
+
     /**
-     * Scripts what the mock client playing Google answers, and records what it is sent.
-     *
-     * @param array<string, mixed> $answer
+     * @return iterable<string, array{string}>
      */
-    private function googleAnswers(array $answer): void
+    public static function provideLocales(): iterable
     {
-        /** @var MockHttpClient $client */
-        $client = self::getContainer()->get('test.http_client');
-        $client->setResponseFactory(function (string $method, string $url, array $options) use ($answer): JsonMockResponse {
-            parse_str($options['body'], $fields);
-            $this->requests[] = ['url' => $url, 'fields' => $fields];
-
-            return new JsonMockResponse($answer);
-        });
+        foreach (self::LOCALES as $locale) {
+            yield $locale => [$locale];
+        }
     }
 
-    private function validator(): ValidatorInterface
+    public function testEveryCatalogueOfTheBundleBelongsToAKnownLocale(): void
     {
-        return self::getContainer()->get('test.validator');
-    }
+        $files = array_map(basename(...), glob(\dirname(__DIR__, 2).'/translations/*.xlf'));
+        $expected = [];
+        foreach (self::LOCALES as $locale) {
+            $expected[] = \sprintf('FlexibleUxRecaptcha.%s.xlf', $locale);
+            $expected[] = \sprintf('validators.%s.xlf', $locale);
+        }
+        sort($files);
+        sort($expected);
 
-    private function verifier(): RecaptchaVerifierInterface
-    {
-        return self::getContainer()->get('test.recaptcha_verifier');
+        self::assertSame($expected, $files);
     }
 }

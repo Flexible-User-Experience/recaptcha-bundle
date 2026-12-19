@@ -11,7 +11,8 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 /**
  * Registers the reCAPTCHA services under the `flexible_ux_recaptcha` alias, the one
- * {@see AbstractBundle} derives from the class name.
+ * {@see AbstractBundle} derives from the class name, together with what the form field
+ * needs in the browser: its form theme and the `assets/` directory of its Stimulus controller.
  *
  * The bundle class lives in `src/`, so {@see AbstractBundle::getPath()} (which returns
  * two directories up from this file) resolves to the package root — no override needed.
@@ -89,5 +90,31 @@ final class FlexibleUxRecaptchaBundle extends AbstractBundle
         $container->setAlias('flexible_ux_recaptcha.http_client', $config['http_client']);
 
         $configurator->import('../config/services.php');
+    }
+
+    /**
+     * Makes the field work with no manual wiring. Both prepends are guarded by
+     * {@see ContainerBuilder::hasExtension()} so the bundle stays loadable without them.
+     */
+    public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void
+    {
+        if ($container->hasExtension('framework')) {
+            // Expose the bundle's `assets/` dir to AssetMapper under the name the Stimulus
+            // controller is referenced by. Without this, vendored bundle assets are NOT
+            // auto-discovered and the `recaptcha3` controller cannot be resolved.
+            $container->prependExtensionConfig('framework', [
+                'asset_mapper' => [
+                    'paths' => [
+                        $this->getPath().'/assets' => '@flexible-ux/recaptcha-bundle',
+                    ],
+                ],
+            ]);
+        }
+
+        if ($container->hasExtension('twig')) {
+            $container->prependExtensionConfig('twig', [
+                'form_themes' => ['@FlexibleUxRecaptcha/form/recaptcha3_widget.html.twig'],
+            ]);
+        }
     }
 }

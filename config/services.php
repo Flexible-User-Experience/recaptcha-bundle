@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use FlexibleUx\RecaptchaBundle\Form\Type\Recaptcha3Type;
 use FlexibleUx\RecaptchaBundle\IpResolver\IpResolverInterface;
 use FlexibleUx\RecaptchaBundle\IpResolver\RequestIpResolver;
 use FlexibleUx\RecaptchaBundle\Validator\Constraints\Recaptcha3Validator;
@@ -42,6 +43,16 @@ return static function (ContainerConfigurator $container): void {
             service('event_dispatcher')->nullOnInvalid(),
         ]);
     $services->alias(RecaptchaVerifierInterface::class, 'flexible_ux_recaptcha.verifier');
+
+    // The `form.type` tag maps the type by its class, so
+    // `->add('recaptcha', Recaptcha3Type::class)` resolves to this definition.
+    $services->set('flexible_ux_recaptcha.form.type.recaptcha3', Recaptcha3Type::class)
+        ->args([
+            param('flexible_ux_recaptcha.site_key'),
+            param('flexible_ux_recaptcha.host'),
+            param('flexible_ux_recaptcha.enabled'),
+        ])
+        ->tag('form.type');
 
     // The tag maps the validator by its class, which is what the Recaptcha3 constraint
     // names as its validator.
