@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+    <file source-language="en" target-language="fr" datatype="plaintext" original="validators">
+        <body>
+            <trans-unit id="recaptcha3.invalid">
+                <source>We could not confirm that this form was sent by a person. Please try again.</source>
+                <target>Nous n'avons pas pu vérifier que ce formulaire a été envoyé par une personne. Veuillez réessayer.</target>
+            </trans-unit>
+            <trans-unit id="recaptcha3.missing_value">
+                <source>Google's spam protection could not be loaded. Please reload the page and try again.</source>
+                <target>La protection antispam de Google n'a pas pu être chargée. Veuillez recharger la page et réessayer.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

@@ -1,0 +1,43 @@
+{#
+    Form theme for FlexibleUx\RecaptchaBundle\Form\Type\Recaptcha3Type.
+
+    The widget is the hidden input alone, bound to the `recaptcha3` Stimulus controller, which
+    loads reCAPTCHA and writes a token into the input when the form is submitted. No <script> is
+    rendered: nothing here needs a nonce under a Content Security Policy.
+
+    The Stimulus wiring uses StimulusBundle's `stimulus_controller` helper rather than hand-written
+    data-* attributes, so the Value API key casing is handled for us.
+#}
+{%- block flexible_ux_recaptcha3_widget -%}
+    {%- if enabled -%}
+        {%- set recaptcha_values = { siteKey: site_key, action: action_name, src: api_url } -%}
+        {%- if script_nonce_csp is not empty -%}
+            {%- set recaptcha_values = recaptcha_values|merge({ nonce: script_nonce_csp }) -%}
+        {%- endif -%}
+        {%- set recaptcha_attr = stimulus_controller('recaptcha3', recaptcha_values).toArray() -%}
+        {#- A controller the application bound to the field itself stays bound. -#}
+        {%- if attr['data-controller'] is defined -%}
+            {%- set recaptcha_attr = recaptcha_attr|merge({ 'data-controller': attr['data-controller'] ~ ' ' ~ recaptcha_attr['data-controller'] }) -%}
+        {%- endif -%}
+        {%- set attr = attr|merge(recaptcha_attr) -%}
+    {%- endif -%}
+    {{- block('hidden_widget') -}}
+{%- endblock flexible_ux_recaptcha3_widget -%}
+
+{#
+    A hidden field has no row of its own in Symfony's themes: only its widget is rendered, so its
+    errors are never seen. This one keeps its errors (`error_bubbling` is off) and shows them here,
+    after the notice that stands for Google's badge where the application hides it.
+#}
+{%- block flexible_ux_recaptcha3_row -%}
+    {{- form_widget(form) -}}
+    {%- if enabled and notice -%}
+        <p{% for name, value in notice_attr %} {{ name }}="{{ value }}"{% endfor %}>
+            {{- 'notice'|trans({
+                '%privacy_url%': 'https://policies.google.com/privacy',
+                '%terms_url%': 'https://policies.google.com/terms',
+            }, 'FlexibleUxRecaptcha')|raw -}}
+        </p>
+    {%- endif -%}
+    {{- form_errors(form) -}}
+{%- endblock flexible_ux_recaptcha3_row -%}

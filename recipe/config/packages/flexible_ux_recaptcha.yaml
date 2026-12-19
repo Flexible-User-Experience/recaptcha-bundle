@@ -1,0 +1,25 @@
+# Google reCAPTCHA v3 for FlexibleUx\RecaptchaBundle\Form\Type\Recaptcha3Type.
+# Run `php bin/console config:dump-reference flexible_ux_recaptcha` for the full reference.
+flexible_ux_recaptcha:
+    # The two halves of a reCAPTCHA v3 key: the site key goes to the browser, the secret never does.
+    site_key: '%env(RECAPTCHA3_KEY)%'
+    secret_key: '%env(RECAPTCHA3_SECRET)%'
+
+    # The lowest score a submission is accepted with, from 0.0 (a bot) to 1.0 (a person).
+    score_threshold: 0.5
+
+    # Where reCAPTCHA is loaded from and verified with; www.recaptcha.net where Google is not reachable.
+    # host: www.google.com
+
+    # Seconds to wait for Google's answer when a token is verified.
+    # timeout: 5.0
+
+# Google is not asked anything while developing or running the tests: the field is a plain hidden
+# input and every submission is accepted.
+when@dev:
+    flexible_ux_recaptcha:
+        enabled: false
+
+when@test:
+    flexible_ux_recaptcha:
+        enabled: false

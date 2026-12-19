@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+    <file source-language="en" target-language="it" datatype="plaintext" original="FlexibleUxRecaptcha">
+        <body>
+            <trans-unit id="notice">
+                <source>notice</source>
+                <target><![CDATA[Questo sito è protetto da reCAPTCHA e si applicano le <a href="%privacy_url%">Norme sulla privacy</a> e i <a href="%terms_url%">Termini di servizio</a> di Google.]]></target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
