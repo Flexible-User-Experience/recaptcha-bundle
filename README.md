@@ -76,12 +76,24 @@ $builder->add('recaptcha', Recaptcha3Type::class, [
 ]);
 ```
 
-## Testing
+## Development
 
 ```console
 composer install
-vendor/bin/phpunit
+vendor/bin/phpunit                        # unit and integration tests
+vendor/bin/bdi detect drivers             # once: a chromedriver matching your Chrome, into drivers/
+php tests/Browser/Harness/build.php       # once: Stimulus into the harness importmap (needs network)
+vendor/bin/phpunit --testsuite browser    # the field in a headless Chrome, through Symfony Panther
 ```
+
+The browser suite drives a form with the field in Chrome through [Symfony Panther](https://github.com/symfony/panther)
+against the harness application in `tests/Browser/Harness`, a consumer of the bundle wired the way
+`composer require` wires one (AssetMapper, importmap, StimulusBundle's loader). It covers what
+PHPUnit alone cannot: the token asked for at the click, the one submission the rest of the page
+sees, the button that was clicked, a token of its own for every submission, the errors on the field,
+and a form that is never held for good when reCAPTCHA cannot be loaded, does not answer or refuses.
+Google is never contacted: the harness plays both the script the page loads and the endpoint the
+tokens are verified with. See [tests/Browser/README.md](tests/Browser/README.md).
 
 ## License
 

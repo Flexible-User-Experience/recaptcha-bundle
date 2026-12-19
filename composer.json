@@ -43,8 +43,10 @@
         "symfony/validator": "^8.1"
     },
     "require-dev": {
+        "dbrekelmans/bdi": "^1.4",
         "phpunit/phpunit": "^12.5 || ^13.0",
-        "symfony/framework-bundle": "^8.1"
+        "symfony/framework-bundle": "^8.1",
+        "symfony/panther": "^2.4"
     },
     "autoload": {
         "psr-4": {

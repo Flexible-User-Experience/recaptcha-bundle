@@ -156,10 +156,15 @@ export default class extends Controller {
                 },
             )
             .then((submit) => {
-                this.pending = false;
-                if (submit) {
-                    this.resubmit(form, submitter);
-                }
+                // In a task of its own. When reCAPTCHA answers or fails at once, this still runs
+                // while the browser dispatches the submit event being held, and a submission
+                // requested from inside the event of another is silently dropped.
+                setTimeout(() => {
+                    this.pending = false;
+                    if (submit) {
+                        this.resubmit(form, submitter);
+                    }
+                }, 0);
             });
     }
 

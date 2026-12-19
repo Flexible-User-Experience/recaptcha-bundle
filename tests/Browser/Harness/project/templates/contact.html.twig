@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>recaptcha-bundle browser harness</title>
+{{ importmap('app') }}
+<style>
+    body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; }
+</style>
+</head>
+<body data-outcome="{{ outcome }}">
+<h1 style="font-size: 18px">recaptcha-bundle browser harness</h1>
+{% if 'sent' == outcome %}
+    <p id="sent" data-button="{{ button }}" data-action="{{ verification.action }}" data-score="{{ verification.score }}">Sent by {{ name }}</p>
+{% endif %}
+{#
+    The page is the one an application renders, but for where it finds Google: the origin of the
+    URL the field builds is swapped for a path of this harness, and what a test asks of the fake
+    api.js is added to the query string. Nothing else of the field is touched.
+#}
+{% set google_api = form.recaptcha.vars.api_url|replace({'https://www.google.com': google_origin}) %}
+{% if google_query is not empty %}
+    {% set google_api = google_api ~ '&' ~ google_query|url_encode %}
+{% endif %}
+{{ form_start(form, {attr: {id: 'contact-form'}}) }}
+<div id="name-row">{{ form_row(form.name) }}</div>
+<div id="recaptcha-row">{{ form_row(form.recaptcha, {api_url: google_api}) }}</div>
+<button type="submit" id="send" name="send" value="1">Send</button>
+<button type="submit" id="draft" name="draft" value="1">Save draft</button>
+{{ form_end(form) }}
+</body>
+</html>

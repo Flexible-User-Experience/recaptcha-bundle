@@ -62,3 +62,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Translations of the two messages of the constraint (`validators` domain) and of the notice
   (`FlexibleUxRecaptcha` domain) to Catalan, English, French, German, Italian, Portuguese and
   Spanish.
+- Browser tests. `vendor/bin/phpunit --testsuite browser` drives a form with the field in a
+  headless Chrome through Symfony Panther (new dev requirements `symfony/panther` and
+  `dbrekelmans/bdi`) against `tests/Browser/Harness`, a kernel that consumes the bundle the way an
+  application does: AssetMapper serving the working tree, `build.php` doing the `importmap:require`
+  of Stimulus at the constraint of `assets/package.json`, StimulusBundle's loader and a
+  `controllers.json` as Flex writes it. Google is never contacted: the harness serves a fake
+  `api.js` in its place and verifies the tokens it issues behind a mock HTTP client, once each, and
+  Chrome is started with a proxy that lets it reach nothing but the harness. The suite covers the
+  token asked for at the click with the site key and the action of the field, the single
+  submission the rest of the page sees, the submit button the server receives, a new token for
+  every submission, a token sent twice, a score under the threshold, clicks while a token is on its
+  way, the reload of reCAPTCHA once the body of its badge is replaced, and the form going without a
+  token when reCAPTCHA cannot be loaded, does not answer in time or refuses - unless the
+  application cancels `recaptcha3:error`. `vendor/bin/phpunit` alone still runs only the unit and
+  integration suite (`defaultTestSuite="default"`).
+- CI runs the browser suite in its own job on every push and pull request, uploading Panther's
+  screenshots on failure.
