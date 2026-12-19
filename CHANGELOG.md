@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `host` (`www.google.com`; `www.recaptcha.net` where Google is not reachable), `timeout` (5
   seconds) and `http_client` (the id of the client the verification request is sent with). Nothing
   is required: the two keys default to the `RECAPTCHA3_KEY` and `RECAPTCHA3_SECRET` environment
-  variables, which are only read once a token is verified, so the bundle loads in an application
+  variables. They are read where a form uses the field (the site key when it is built, the secret
+  when it is validated), not when the container is compiled, so the bundle loads in an application
   that has not defined them yet.
 - `RecaptchaVerifierInterface`, autowirable, and `SiteVerifyVerifier`, its implementation on
   Symfony's HTTP client. `verify()` returns an immutable `RecaptchaResult` (the verdict, the score,
@@ -79,3 +80,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   integration suite (`defaultTestSuite="default"`).
 - CI runs the browser suite in its own job on every push and pull request, uploading Panther's
   screenshots on failure.
+- The Flex recipe, in `recipe/` in the layout of symfony/recipes-contrib: it registers the bundle,
+  creates `config/packages/flexible_ux_recaptcha.yaml` (the two keys read from the environment, the
+  threshold, and reCAPTCHA turned off under `when@dev` and `when@test`) and adds `RECAPTCHA3_KEY`
+  and `RECAPTCHA3_SECRET`, empty, to `.env`. The variables keep the names
+  `karser/karser-recaptcha3-bundle` gave them. With or without the recipe, Flex enables the
+  `recaptcha3` controller in `assets/controllers.json` from `assets/package.json`.
+- Documentation: the README, a full reference in `docs/index.md` (configuration, the field, the
+  constraint and its error codes, the verifier, the event, the address passed on to Google, the
+  controller and its events, the form theme, Content Security Policy, testing an application,
+  troubleshooting) and `docs/migrating-from-karser.md`, the steps and the differences for an
+  application that moves from `karser/karser-recaptcha3-bundle` 0.3.
+- `docs/` and `recipe/` are left out of the package Composer downloads, like the tests.

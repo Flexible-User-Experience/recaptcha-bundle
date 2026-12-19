@@ -1,0 +1,13 @@
+{
+    "bundles": {
+        "FlexibleUx\\RecaptchaBundle\\FlexibleUxRecaptchaBundle": ["all"]
+    },
+    "copy-from-recipe": {
+        "config/": "%CONFIG_DIR%/"
+    },
+    "env": {
+        "#1": "The site key and the secret of a reCAPTCHA v3 key: https://www.google.com/recaptcha/admin",
+        "RECAPTCHA3_KEY": "",
+        "RECAPTCHA3_SECRET": ""
+    }
+}

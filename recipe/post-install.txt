@@ -1,0 +1,14 @@
+  * <fg=blue;options=bold>Set the keys</> of your reCAPTCHA v3 site in <comment>.env.local</> (or as secrets):
+    <comment>RECAPTCHA3_KEY</> and <comment>RECAPTCHA3_SECRET</>.
+
+  * <fg=blue;options=bold>Protect a form</> by adding the field to it:
+
+    use FlexibleUx\RecaptchaBundle\Form\Type\Recaptcha3Type;
+
+    $builder->add('recaptcha', Recaptcha3Type::class, ['action_name' => 'contact']);
+
+  * reCAPTCHA is off in the <comment>dev</> and <comment>test</> environments
+    (<comment>config/packages/flexible_ux_recaptcha.yaml</>); the <comment>recaptcha3</> Stimulus
+    controller was added to <comment>assets/controllers.json</>, nothing else to wire.
+
+  * Read the docs at <fg=yellow>https://github.com/Flexible-User-Experience/recaptcha-bundle</>
