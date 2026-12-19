@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-19
 
 ### Added
 
@@ -92,3 +92,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   troubleshooting) and `docs/migrating-from-karser.md`, the steps and the differences for an
   application that moves from `karser/karser-recaptcha3-bundle` 0.3.
 - `docs/` and `recipe/` are left out of the package Composer downloads, like the tests.
+
+[Unreleased]: https://github.com/Flexible-User-Experience/recaptcha-bundle/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Flexible-User-Experience/recaptcha-bundle/releases/tag/v1.0.0
